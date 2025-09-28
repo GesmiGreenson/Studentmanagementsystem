@@ -1,51 +1,85 @@
 package com.iplus.studentManagement.controller;
+import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 
 import com.iplus.studentManagement.Entity.Student;
 import com.iplus.studentManagement.Service.StudentService;
 
+import jakarta.servlet.http.HttpSession;
+
+
+
 @Controller
-@RequestMapping("/student")
+@RequestMapping("/students")
 public class StudentController {
-
-	private final StudentService studentService;
-    public StudentController(StudentService studentService) {
-        this.studentService = studentService;
+    
+    @Autowired
+    private StudentService studentService;
+    
+    @GetMapping
+    public String listStudents(Model model, HttpSession session) {
+        
+        List<Student> students = studentService.getAllStudents();
+        model.addAttribute("students", students);
+        return "students";
     }
-
-    @GetMapping("/home")
-    public String studentHome() {
-        return "student-home"; 
-    }
-
-    @GetMapping("/list")
-    public String listStudents(Model model) {
-        model.addAttribute("students", studentService.getAllStudents());
-        return "student-list"; 
-    }
-
-    @GetMapping("/add")
-    public String addStudentPage(Model model) {
+    
+    @GetMapping("/new")
+    public String showCreateForm(Model model, HttpSession session) {
+        
         model.addAttribute("student", new Student());
-        return "student-form"; 
+        return "create_student";
     }
-
-    @PostMapping("/save")
-    public String saveStudent(@ModelAttribute Student student) {
+    
+    @PostMapping
+    public String createStudent(@ModelAttribute Student student, 
+                               HttpSession session, 
+                               Model model) {
+       
+        
+        try {
+            studentService.saveStudent(student);
+            return "redirect:/students";
+        } catch (Exception e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("student", student);
+            return "create_student";
+        }
+    }
+    
+    @GetMapping("/edit/{id}")
+    public String showEditForm(@PathVariable Long id, Model model, HttpSession session) {
+        
+        
+        Student student = studentService.getStudentById(id).orElse(null);
+        if (student == null) {
+            return "redirect:/students";
+        }
+        
+        model.addAttribute("student", student);
+        return "edit_student";
+    }
+    
+    @PostMapping("/{id}")
+    public String updateStudent(@PathVariable Long id,
+                              @ModelAttribute Student student,
+                              HttpSession session) {
+        
+        
+        student.setId(id);
         studentService.saveStudent(student);
-        return "redirect:/student/list";
+        return "redirect:/students";
     }
-
+    
     @GetMapping("/delete/{id}")
-    public String deleteStudent(@PathVariable Long id) {
+    public String deleteStudent(@PathVariable Long id, HttpSession session) {
+       
+        
         studentService.deleteStudent(id);
-        return "redirect:/student/list";
+        return "redirect:/students";
     }
 }
